@@ -20,7 +20,7 @@ function App() {
       const data = await fetchIdeas();
       setIdeas(data);
     } catch(err){
-      setLoadError(err.message || 'Could not connect to the backend server.');
+      setLoadError('Could not connect to the backend server.');
     } finally{
       setIsLoading(false);
     }
@@ -50,8 +50,14 @@ const handleAddIdea = async (newIdeaPayload) =>{
     //Append returned idea object with its ID
     setIdeas((prevIdeas) =>[...prevIdeas,saveIdea]);
     setStatusMessage('Idea added successfully.');
+    return true;
   } catch(err){
-    setSaveError(err.message || 'Failed to submit data to the server.');
+    if(err.status === 400 || err.status === 422){
+      setSaveError('Please check your input. ');
+    }else{
+      setSaveError('Unable to connect to the server. ');
+    }
+    return false;
 
   } finally{
     setIsSaving(false);
@@ -67,7 +73,7 @@ return(
     
     <div className='main-layout'>
       {/* Left Column: Data Grid Tracking */}
-      <div calssName="lsit-column">
+      <div className="lsit-column">
         {isLoading ?(
           <div className="status-message loading">Loading ideas...</div>
         ) : loadError ?(

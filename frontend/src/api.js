@@ -3,8 +3,9 @@ const API_BASE_URL = 'http://localhost:8080/api/ideas';
 export async function fetchIdeas(){
     const response = await fetch(API_BASE_URL);
     if(!response.ok){
-        throw new Error(`Failed to load ideas (Status: ${response.status})`);
-
+        const error = new Error(`Failed to load ideas (Status: ${response.status})`);
+        error.status = response.status;
+        throw error;
     }
     return response.json();
 }
@@ -19,8 +20,9 @@ export async function createIdea(ideaData){
 
     });
     if(!response.ok){
-        throw new Error(`Failed to dave idea (Status: ${response.status})`);
-
+        const error = new Error(`Failed to save idea (Status: ${response.status})`);
+        error.status = response.status;
+        throw error;
     }
     return response.json();
 }

@@ -3,25 +3,31 @@ import { isValidTitle } from '../validation.mjs';
 
 function IdeaForm({ onSubmit, isSaving }){
     const [title, setTitle] = useState('');
-    const [category, setCategory] = useState('Clubs'); //Default
+    const [category, setCategory] = useState(''); 
     const [validationError, setValidationError] = useState('');
     
-    const handleFormSubmit = (e) => { 
+    const handleFormSubmit = async (e) => { 
         //Prevent Browser page reload
         e.preventDefault();
         setValidationError('');
 
         //Trim and validate title using helper function
-        if(!isValidTitle(title)){
-            setValidationError('Title cannot be empty or contains only spaces. ');
+        if(!isValidTitle(title) || !category.trim()){
+            setValidationError('Please check your input. ');
             return;
         }
 
         //passing object to handler inside App.jsx
-        onSubmit({ title: title.trim(), category});
+        const succeeded = await onSubmit({ 
+            title: title.trim(), 
+            category: category.trim(),
+        });
 
         //Clear title text field after successful exection
-        setTitle('');
+        if(succeeded){
+            setTitle('');
+            setCategory('');
+        }
     };
 
     return(
@@ -48,12 +54,12 @@ function IdeaForm({ onSubmit, isSaving }){
                 <label htmlFor="idea-category">Category:</label>
                 <br />
                 <input
-                    id="idea-cetegory"
+                    id="idea-category"
                     type="text"
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
                     disabled={isSaving}
-                    placeholder="Enter a category"
+                    placeholder="e.g., Clubs, Events, Facilities"
                 />
             </div>
 

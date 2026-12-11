@@ -7,7 +7,14 @@ services:
          DB_PATH: /app/data/ideas.db
       volumes:
          - ideas-data:/app/data
+   
+   frontend:
+      build: ./frontend
+      ports: 
+        - "127.0.0.1:5173:5173"
+      depends_on:
+         - api
 
+         
 volumes:
    ideas-data:
-   

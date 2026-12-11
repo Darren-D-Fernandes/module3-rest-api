@@ -2,7 +2,6 @@ package edu.example.campusideas;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.api.Disabled;
 import java.nio.file.Path;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -11,7 +10,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.http.MediaType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.hamcrest.Matchers.hasItem;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -29,6 +28,14 @@ class IdeaApiTest {
     }
 
     @Autowired private MockMvc mvc;
+
+    @Test
+    void getIdeaReturnsOkList() throws Exception{
+        mvc.perform(get("/api/ideas"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$").isArray());
+    }
+
 
     @Test
     void validPostReturnsCreatedIdea() throws Exception {
@@ -51,5 +58,23 @@ class IdeaApiTest {
         mvc.perform(post("/api/ideas").contentType(MediaType.APPLICATION_JSON)
             .content("{\"title\":\"   \",\"category\":\"clubs\"}"))
             .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void missingCategoryReturnsBadRequest() throws Exception{
+        mvc.perform(post("/api/ideas").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"title\":\"New idea\"}"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test 
+    void createdIdeaPersistsOnGet() throws Exception{
+        mvc.perform(post("/api/ideas").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"title\":\"Saved idea\",\"category\":\"Education\"}"))
+            .andExpect(status().isCreated());
+
+        mvc.perform(get("/api/ideas"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[*].title", hasItem("Saved idea")));
     }
 }

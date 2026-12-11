@@ -12,7 +12,7 @@ The project is built as a split full-stack architecture where the user interface
 * **Backend REST API:** Maps operations, handles validation, and serves JSON endpoints at: `http://localhost:8080`
 
 ### REST API Endpoints (`/api/ideas`)
-* **GET `/api/ideas`**: Fetches all currently logged community submissions, returning an HTTP status of `200 OK`. If no records exist in active memory, an interactive empty-state message dynamically populates in the UI view.
+* **GET `/api/ideas`**: Fetches all currently logged community submissions, returning an HTTP status of `200 OK`. If no records exist in the SQLite database, an interactive empty-state message dynamically populates in the UI view.
 * **POST `/api/ideas`**: Submits a new text entry containing a unique title and category. Valid text payloads generate an HTTP status of `201 Created` along with a database-assigned tracking ID number. Malformed, empty, or spaces-only titles are rejected by both client-side rules and server-side interceptors with an explicit status code error of `400 Bad Request`.
 
 ## Prerequisites
@@ -24,18 +24,11 @@ The project is built as a split full-stack architecture where the user interface
 
 ## Operating Instructions
 
-### 1. Running the Backend Server(Local Maven)
-Open your terminal inside the project root folder (where `pom.xml` lives) and run:
-```sh
-mvn spring-boot:run
-```
-The REST API will boot and actively listen on: `http://localhost:8080`
 
+###  Running the Full-Stack App (Docker Compose)
+Ensure **Docker Desktop** is running. From the project root folder (where `compose.yaml` lives), run:
 
-### 2. Running the Backend Server (Docker — Phase 2A)
-Ensure **Docker Desktop** is running and port `8080` is free locally. From the project root folder (where `Dockerfile` and `compose.yaml` live), run:
-
-* **Build and start the API container:**
+* **Build and start the application container:**
   ```sh
   docker compose up -d --build
   ```
@@ -44,47 +37,37 @@ Ensure **Docker Desktop** is running and port `8080` is free locally. From the p
   docker compose ps
   docker compose logs api
   ```
-* **Stop and remove the API container:**
+* **Navigate directly to `http://localhost:5173` in your browser to view your React app**
+
+* **Stop and remove the application container:**
   ```sh
   docker compose down
   ```
+
+
 The containerized REST API is accessible at `http://localhost:8080` (mapped to host port `8080` via `127.0.0.1:8080:8080`), including:
 * Welcome route: `http://localhost:8080/api/hello`
 * Ideas endpoint: `http://localhost:8080/api/ideas`
 
 
-### 3. Running the Frontend Server
-Open a second, concurrent terminal window, navigate into the frontend project directory, install local packages, and boot up the hot-reloading dev workspace:
-```sh
-cd frontend
-npm install
-npm run dev
-```
-The user interface will securely lock onto port allocations and serve at: `http://localhost:5173`
 
 
 ## Running Automated Test Suites
 
 ### Backend Tests
-Execute core database memory unit checks and `MockMvc` endpoint routing simulations directly from the root project directory:
+Execute core database memory unit checks and `MockMvc` endpoint routing simulations directly from the `backend` directory:
 ```sh
+cd backend
 mvn test
 ```
 
 ### Frontend Tests
 Execute isolated validation unit assertions checking for valid strings, empty entry rejections, and spaces-only blockages directly from the `frontend` folder:
 ```sh
+cd frontend
 node --test tests/validation.test.mjs
 ```
 
-### Production Build Compilation
-Compile and bundle static optimization deployment assets inside the `frontend` folder to guarantee codebase consistency:
-```sh
-npm run build
-```
-
-## Data Persistence Behavior
-This integration phase utilizes a volatile, in-memory collection array store (`IdeaStore`). Data records are safely preserved during active client browser sessions and manual browser page refreshes. However, shutting down or restarting the Java application process completely flushes the volatile memory layer, resetting the data back to its default baseline state upon subsequent system loads.
 
 ## Phase 2A: Docker Concepts & Reflection
 * **What is a Docker image?**  
@@ -107,3 +90,20 @@ This integration phase utilizes a volatile, in-memory collection array store (`I
 * **Table Creation:** On startup, the `IdeaRepository` constructor creates the target parent directory (`Files.createDirectories`) and executes `CREATE TABLE IF NOT EXISTS ideas (...)` via SQLite JDBC without deleting existing records.
 * **Docker Volume Preservation:** In `compose.yaml`, the named volume declaration (`volumes: ideas-data:`) and service mount (`ideas-data:/app/data`) store `/app/data/ideas.db` outside the container's temporary filesystem on the host machine.
 * **Why Data Disappeared in Assignment 1 vs. Now:** In Assignment 1 (Phase 2A), ideas were stored in volatile RAM (`IdeaStore`), so replacing the container wiped all records. Now, ideas are written to SQLite inside the mounted `ideas-data` Docker volume, so records remain intact across `docker compose down` and `docker compose up -d`.
+
+
+## Module 3 Final: Full-Stack Validation, Security & Testing
+
+### Technologies Used
+* **Frontend:** React 19, Vite, JavaScript (ES Modules), Node.js Built-in Test Runner (`node --test`)
+* **Backend:** Java 17, Spring Boot 3.5, Spring Web, Jakarta Bean Validation, JUnit 5 & MockMvc
+* **Database & DevOps:** SQLite (`sqlite-jdbc`), Docker & Docker Compose (multi-container setup with named volume `ideas-data`)
+
+### Security and Error Handling Improvements
+* **Input Validation:** Added Jakarta Bean Validation (`@NotBlank`, `@Size`) on `IdeaRequest` alongside frontend whitespace checks (`isValidTitle` and non-empty category validation) so blank or spaces-only submissions are rejected with `400 Bad Request` (`"Please check your input."`).
+* **SQL Injection Prevention:** `IdeaRepository` uses parameterized `PreparedStatement` queries (`?` placeholders) rather than string concatenation, backed by SQLite `CHECK(length(trim(...)) > 0)` constraints.
+* **Centralized Error Handling:** Added `GlobalExceptionHandler` (`@RestControllerAdvice`) to intercept validation and `SQLException` errors cleanly without exposing internal stack traces, while the React UI displays clear offline feedback (`"Unable to connect to the server."`) and preserves form input on failed submissions.
+* **Environment & CORS Hardening:** Externalized database configuration via `DB_PATH` (`.env.example`), excluded `.env` and `*.db` files in `.gitignore`, and restricted CORS in `IdeaController` to `http://localhost:5173`.
+
+### Screenshots
+Application screenshots from development and testing phases are stored in the `screenshots/` directory.
